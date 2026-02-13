@@ -1,17 +1,18 @@
-# Jules API MCP Server
+# Jules MCP Server
 
-`jules-api-mcp` is a standalone MCP server that talks directly to the Jules REST API.
+`jules-mcp-server` is a standalone MCP server that talks directly to the Jules REST API.
 
-It is designed to work with MCP clients like Codex and OpenCode without relying on the local `jules` CLI.
+It works with MCP clients like Codex and OpenCode without requiring the local `jules` CLI.
 
 ## Features
 
 - Lists Jules sources and sessions
-- Creates sessions (with configurable automation + plan approval)
+- Gets source and activity details
+- Creates sessions (with deterministic branch requirements)
 - Gets session state and activities
 - Sends follow-up prompts and approves plans
 - Waits for terminal states with polling helper
-- Summarizes a session result, including PR URL when available
+- Summarizes session result, including PR URL when available
 
 ## Requirements
 
@@ -21,12 +22,11 @@ It is designed to work with MCP clients like Codex and OpenCode without relying 
 ## Setup
 
 ```bash
-cd jules-api-mcp
 npm install
 npm run build
 ```
 
-Set environment variables (example):
+Set environment variables:
 
 ```bash
 export JULES_API_KEY="your-key"
@@ -54,17 +54,19 @@ npm run start
 - `jules_wait_for_session_state`
 - `jules_get_session_result`
 
-## Defaults
+## Defaults and Constraints
 
-`jules_create_session` uses fast defaults unless you override:
+`jules_create_session` defaults:
 
 - `requirePlanApproval`: `false`
 - `automationMode`: `AUTO_CREATE_PR`
-- `startingBranch`: required input (for example, `main`)
+
+Required for reliable create-session requests:
+
+- `sourceResourceName` format: `sources/<provider>/<owner>/<repo>`
+- explicit `startingBranch` input (for example, `main`)
 
 ## Recommended Review Session Payload
-
-Use this shape for commit-review requests:
 
 ```json
 {
@@ -78,18 +80,12 @@ Use this shape for commit-review requests:
 ## Codex Integration
 
 ```bash
-codex mcp add jules-api -- node /absolute/path/to/jules-api-mcp/dist/index.js
-```
-
-Verify:
-
-```bash
-codex mcp list
+codex mcp add jules-api --env JULES_API_KEY="$JULES_API_KEY" -- node /absolute/path/to/dist/index.js
 ```
 
 ## OpenCode Integration
 
-Add to your OpenCode config JSON:
+Add to OpenCode config JSON:
 
 ```json
 {
@@ -97,7 +93,11 @@ Add to your OpenCode config JSON:
     "jules-api": {
       "type": "local",
       "enabled": true,
-      "command": ["node", "/absolute/path/to/jules-api-mcp/dist/index.js"]
+      "command": [
+        "bash",
+        "-lc",
+        "set -a; source \"$HOME/.config/opencode/env\"; set +a; exec node /absolute/path/to/dist/index.js"
+      ]
     }
   }
 }
@@ -109,6 +109,7 @@ Add to your OpenCode config JSON:
 npm run lint
 npm run typecheck
 npm test
+npm run build
 ```
 
 ## Environment Variables

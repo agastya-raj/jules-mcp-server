@@ -1,5 +1,5 @@
 {
-  "name": "jules-api-mcp",
+  "name": "jules-mcp-server",
   "version": "0.1.0",
   "description": "Standalone MCP server that integrates with the Jules REST API.",
   "type": "module",
